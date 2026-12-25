@@ -1,0 +1,23 @@
+Source: fd-find
+Section: utils
+Priority: optional
+Maintainer: Dario Griffo <dariogriffo@gmail.com>
+Homepage: https://github.com/sharkdp/fd
+Package: fd-find
+Version: fd_find_VERSION-BUILD_VERSION~griffo
+Architecture: SUPPORTED_ARCHITECTURES
+Depends: FD_DEPENDS
+Description: simple, fast and user-friendly alternative to find
+ fd is a program to find entries in your filesystem. While it does not
+ aim to support all of find's functionality, it provides sensible
+ (opinionated) defaults for a majority of use cases: a convenient syntax
+ (fdfind PATTERN instead of find -iname '*PATTERN*'), colorized output,
+ smart case, regular expressions and glob patterns, parallel directory
+ traversal and command execution, and it ignores hidden files and the
+ patterns from your .gitignore by default.
+ .
+ This package carries the latest upstream release with the same name and
+ file layout as the fd-find package in the Debian and Ubuntu archives: the
+ command is fdfind, because /usr/bin/fd belongs to fdclone. The binary is
+ /usr/lib/cargo/bin/fd; put /usr/lib/cargo/bin first in PATH to call it as
+ fd. The fdfind man page and bash, zsh and fish completions are included.

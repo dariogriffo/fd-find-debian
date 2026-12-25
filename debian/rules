@@ -1,0 +1,71 @@
+#!/usr/bin/make -f
+DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
+FD_VERSION := $(shell dpkg-parsechangelog -S Version | sed 's/[-~].*//')
+
+# Upstream's glibc release tarball per arch, and its measured glibc floor
+# (see build_debian.sh).
+ifeq ($(DEB_HOST_ARCH),amd64)
+FD_TRIPLE := x86_64-unknown-linux-gnu
+FD_DEPENDS := libc6 (>= 2.18), libgcc-s1 (>= 4.2)
+else ifeq ($(DEB_HOST_ARCH),arm64)
+FD_TRIPLE := aarch64-unknown-linux-gnu
+FD_DEPENDS := libc6 (>= 2.18), libgcc-s1 (>= 4.2)
+else ifeq ($(DEB_HOST_ARCH),armhf)
+FD_TRIPLE := arm-unknown-linux-gnueabihf
+FD_DEPENDS := libc6 (>= 2.17), libgcc-s1 (>= 4.2)
+else ifeq ($(DEB_HOST_ARCH),i386)
+FD_TRIPLE := i686-unknown-linux-gnu
+FD_DEPENDS := libc6 (>= 2.18), libgcc-s1 (>= 4.2)
+endif
+FD_RELEASE := fd-v$(FD_VERSION)-$(FD_TRIPLE)
+PKG := debian/fd-find
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+
+override_dh_auto_build:
+	@[ -n "$(FD_TRIPLE)" ] || { echo "Unsupported architecture: $(DEB_HOST_ARCH)"; exit 1; }
+	echo "Downloading $(FD_RELEASE).tar.gz..."
+	wget -q "https://github.com/sharkdp/fd/releases/download/v$(FD_VERSION)/$(FD_RELEASE).tar.gz"
+	tar -xzf "$(FD_RELEASE).tar.gz"
+	rm -f "$(FD_RELEASE).tar.gz"
+	for f in fd fd.1 autocomplete/fd.bash autocomplete/fdfind.bash autocomplete/_fd autocomplete/_fdfind autocomplete/fd.fish autocomplete/fdfind.fish; do \
+		[ -f "$(FD_RELEASE)/$$f" ] || { echo "Unexpected tarball layout: $(FD_RELEASE)/$$f not found"; exit 1; }; \
+	done
+
+# Same layout as Debian's and Ubuntu's own fd-find: /usr/bin/fd belongs to
+# fdclone, so the binary is /usr/lib/cargo/bin/fd and the command is the
+# /usr/bin/fdfind symlink. Completions keep the archive's file names, plus
+# upstream's fdfind shims (the bash one pointed at fd.bash).
+override_dh_auto_install:
+	install -D -m 755 "$(FD_RELEASE)/fd" $(PKG)/usr/lib/cargo/bin/fd
+	install -d -m 755 $(PKG)/usr/bin
+	ln -s ../lib/cargo/bin/fd $(PKG)/usr/bin/fdfind
+	install -D -m 644 "$(FD_RELEASE)/fd.1" $(PKG)/usr/share/man/man1/fdfind.1
+	install -D -m 644 "$(FD_RELEASE)/autocomplete/fd.bash" $(PKG)/usr/share/bash-completion/completions/fd.bash
+	sed 's#^source /usr/share/bash-completion/completions/fd$$#source /usr/share/bash-completion/completions/fd.bash#' \
+		"$(FD_RELEASE)/autocomplete/fdfind.bash" > $(PKG)/usr/share/bash-completion/completions/fdfind.bash
+	grep -q '^source /usr/share/bash-completion/completions/fd.bash$$' $(PKG)/usr/share/bash-completion/completions/fdfind.bash
+	install -D -m 644 "$(FD_RELEASE)/autocomplete/_fd" $(PKG)/usr/share/zsh/vendor-completions/_fd
+	install -D -m 644 "$(FD_RELEASE)/autocomplete/_fdfind" $(PKG)/usr/share/zsh/vendor-completions/_fdfind
+	install -D -m 644 "$(FD_RELEASE)/autocomplete/fd.fish" $(PKG)/usr/share/fish/vendor_completions.d/fd.fish
+	install -D -m 644 "$(FD_RELEASE)/autocomplete/fdfind.fish" $(PKG)/usr/share/fish/vendor_completions.d/fdfind.fish
+
+override_dh_auto_test:
+
+override_dh_auto_clean:
+	rm -rf fd-v*-*-linux-gnu* || true
+
+override_dh_gencontrol:
+	dh_gencontrol -- -Vfd:Depends="$(FD_DEPENDS)"
+
+# Prebuilt upstream binary: keep it as shipped
+override_dh_strip:
+
+override_dh_dwz:
+
+override_dh_shlibdeps:
+
+override_dh_makeshlibs:

@@ -1,0 +1,19 @@
+# .deb Packages
+*.deb
+
+# Source packages
+*.dsc
+*.orig.tar.gz
+*.debian.tar.xz
+
+# Downloaded / extracted upstream release artifacts
+fd-v*-linux-gnu*/
+fd-v*.tar.gz
+fd-find-*/
+fd-[0-9]*/
+/usr/
+/DEBIAN/
+
+.idea/*
+.DS_Store
+/t/

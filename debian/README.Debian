@@ -1,0 +1,22 @@
+fd-find for Debian and Ubuntu (deb.griffo.io)
+=============================================
+
+Because /usr/bin/fd is already used by fdclone, the fd binary is installed
+as /usr/lib/cargo/bin/fd and the command is /usr/bin/fdfind, a symlink to
+it. This is the same layout as the fd-find package in the Debian and Ubuntu
+archives, so this package upgrades that one in place.
+
+  export PATH=/usr/lib/cargo/bin:$PATH
+
+will pick fd instead of fdclone. Alternatively, add an alias:
+
+  alias fd=fdfind
+
+The man page is fdfind(1). Shell completions are installed for both names:
+fd and fdfind, in bash, zsh and fish.
+
+The binary is upstream's own release build (glibc), shipped unchanged.
+Upstream: https://github.com/sharkdp/fd
+Packaging: https://github.com/dariogriffo/fd-find-debian
+
+ -- Dario Griffo <dariogriffo@gmail.com>
